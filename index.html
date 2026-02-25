@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Persona Debate - Stress-test your product ideas</title>
+  <script src="config.js"></script>
+  <script src="config-keys.js"></script>
+  <style>
+    :root {
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --primary-light: rgba(99, 102, 241, 0.12);
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
+      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.05);
+      --radius: 10px;
+      --radius-sm: 6px;
+      --status-ready: #64748b;
+      --status-loading: #3b82f6;
+      --status-error: #dc2626;
+      --status-success: #16a34a;
+      --persona-1: #6366f1;
+      --persona-2: #0ea5e9;
+      --persona-3: #8b5cf6;
+      --persona-4: #f59e0b;
+      --persona-5: #10b981;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .app-header {
+      background: var(--surface);
+      padding: 1.25rem 1.5rem;
+      box-shadow: var(--shadow);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .app-header h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .app-header p {
+      margin: 0.25rem 0 0;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .layout {
+      display: flex;
+      min-height: calc(100vh - 80px);
+    }
+
+    .history-sidebar {
+      width: 260px;
+      min-width: 260px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      transition: width 0.2s, min-width 0.2s;
+      overflow: hidden;
+    }
+
+    .history-sidebar.collapsed {
+      width: 48px;
+      min-width: 48px;
+    }
+
+    .history-sidebar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .history-sidebar.collapsed .history-sidebar-header span:not(.toggle-icon) {
+      display: none;
+    }
+
+    .history-sidebar-header span:first-child {
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    .toggle-icon {
+      font-size: 1rem;
+      color: var(--text-muted);
+      transition: transform 0.2s;
+    }
+
+    .history-sidebar.collapsed .toggle-icon {
+      transform: rotate(-90deg);
+    }
+
+    .history-content {
+      padding: 0.5rem;
+      max-height: calc(100vh - 140px);
+      overflow-y: auto;
+    }
+
+    .history-sidebar.collapsed .history-content,
+    .history-sidebar.collapsed .history-sidebar-actions {
+      display: none;
+    }
+
+    .history-sidebar-actions {
+      padding: 0.5rem 1rem;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    #clearHistoryBtn {
+      width: 100%;
+      padding: 0.5rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    #clearHistoryBtn:hover {
+      color: var(--text);
+      border-color: var(--text-muted);
+    }
+
+    .history-sidebar-header {
+      transition: background 0.2s ease;
+    }
+
+    .history-sidebar-header:hover {
+      background: #f1f5f9;
+    }
+
+    .history-item {
+      display: block;
+      width: 100%;
+      padding: 0.6rem 0.75rem;
+      margin-bottom: 0.35rem;
+      text-align: left;
+      font-size: 0.85rem;
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background 0.2s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .history-item:hover {
+      border-color: var(--primary);
+      box-shadow: var(--shadow);
+      background: rgba(99, 102, 241, 0.06);
+    }
+
+    .history-item-wrapper {
+      position: relative;
+    }
+
+    .history-item-badge {
+      position: absolute;
+      top: 4px;
+      right: 6px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--primary);
+      background: var(--primary-light);
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+    }
+
+    .history-item-date {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 0.25rem;
+    }
+
+    .main-content {
+      flex: 1;
+      display: flex;
+      gap: 1.5rem;
+      padding: 1.5rem;
+      overflow: auto;
+    }
+
+    @media (max-width: 900px) {
+      .main-content {
+        flex-direction: column;
+      }
+    }
+
+    .column {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-md);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      transition: box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .card:hover {
+      box-shadow: var(--shadow-lg);
+    }
+
+    .card-title {
+      margin: 0;
+      padding: 0.75rem 1rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text);
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .input-section .card-body,
+    .output-section .card-body {
+      padding: 1rem;
+    }
+
+    .product-idea-label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 80px;
+      max-height: 280px;
+      padding: 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 0.9rem;
+      resize: none;
+      overflow-y: auto;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    #productIdea {
+      resize: none;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-light);
+    }
+
+    textarea::placeholder {
+      color: #94a3b8;
+    }
+
+    .personas-container {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .persona-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      border-left: 4px solid var(--persona-1);
+      padding: 0.75rem 1rem;
+      transition: box-shadow 0.15s;
+    }
+
+    .persona-card:nth-child(1) { border-left-color: var(--persona-1); }
+    .persona-card:nth-child(2) { border-left-color: var(--persona-2); }
+    .persona-card:nth-child(3) { border-left-color: var(--persona-3); }
+    .persona-card:nth-child(4) { border-left-color: var(--persona-4); }
+    .persona-card:nth-child(5) { border-left-color: var(--persona-5); }
+
+    .persona-card:hover {
+      box-shadow: var(--shadow);
+    }
+
+    .persona-card label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 0.35rem;
+    }
+
+    .persona-card input {
+      width: 100%;
+      padding: 0.5rem 0.6rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 0.9rem;
+      margin-bottom: 0.5rem;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .persona-card input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .persona-card textarea {
+      min-height: 60px;
+    }
+
+    #generateBtn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.75rem 1.5rem;
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.05s;
+    }
+
+    #generateBtn:hover {
+      background: var(--primary-hover);
+    }
+
+    #generateBtn:active {
+      transform: scale(0.98);
+    }
+
+    #generateBtn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    #generateBtn {
+      transition: background 0.2s ease, opacity 0.2s ease, transform 0.05s ease;
+    }
+
+    #generateBtn .btn-text,
+    #generateBtn .btn-spinner {
+      display: inline-block;
+      vertical-align: middle;
+    }
+
+    #generateBtn .btn-spinner {
+      width: 1em;
+      height: 1em;
+      margin-right: 0.5rem;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    #generateBtn .btn-spinner.hidden {
+      display: none !important;
+    }
+
+    #generateBtn.loading .btn-text { display: none; }
+    #generateBtn.loading .btn-spinner { display: inline-block !important; }
+
+    .status-row {
+      display: flex;
+      flex-direction: column;
+      padding: 0.5rem 0;
+      min-height: 1.5em;
+    }
+
+    .status-line {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .status-spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid var(--border);
+      border-top-color: var(--status-loading);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+
+    .status-spinner.hidden {
+      display: none !important;
+    }
+
+    #status.loading-pulse {
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+
+    #status {
+      font-size: 0.9rem;
+    }
+
+    #status.ready { color: var(--status-ready); }
+    #status.loading { color: var(--status-loading); }
+    #status.error { color: var(--status-error); }
+    #status.success { color: var(--status-success); }
+
+    .char-count {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 0.35rem;
+    }
+
+    .char-count.warn {
+      color: var(--status-error);
+    }
+
+    .retry-btn {
+      margin-left: 0.5rem;
+      padding: 0.25rem 0.6rem;
+      font-size: 0.85rem;
+      color: var(--primary);
+      background: var(--primary-light);
+      border: 1px solid var(--primary);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .retry-btn:hover {
+      background: rgba(99, 102, 241, 0.2);
+    }
+
+    .retry-btn.hidden {
+      display: none !important;
+    }
+
+    .status-details {
+      margin-top: 0.5rem;
+      font-size: 0.8rem;
+    }
+
+    .status-details.hidden {
+      display: none !important;
+    }
+
+    .details-toggle {
+      color: var(--primary);
+      cursor: pointer;
+      text-decoration: underline;
+      user-select: none;
+    }
+
+    .details-content {
+      margin-top: 0.35rem;
+      padding: 0.5rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      white-space: pre-wrap;
+      word-break: break-all;
+      max-height: 120px;
+      overflow-y: auto;
+    }
+
+    .details-content.hidden {
+      display: none;
+    }
+
+    #resetAppBtn {
+      width: 100%;
+      padding: 0.5rem;
+      margin-top: 0.35rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      background: transparent;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: color 0.2s ease, border-color 0.2s ease;
+    }
+
+    #resetAppBtn:hover {
+      color: var(--status-error);
+      border-color: var(--status-error);
+    }
+
+    .output-section #conversation {
+      min-height: 200px;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .output-section #conversation:empty::before {
+      content: 'Debate conversation will appear here after you generate.';
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    .bubble {
+      max-width: 90%;
+      padding: 0.75rem 1rem;
+      border-radius: var(--radius);
+      border-left: 4px solid var(--primary);
+      background: var(--bg);
+      font-size: 0.9rem;
+      opacity: 0;
+      animation: fadeIn 0.4s ease forwards;
+    }
+
+    .bubble:nth-child(1) { animation-delay: 0s; }
+    .bubble:nth-child(2) { animation-delay: 0.06s; }
+    .bubble:nth-child(3) { animation-delay: 0.12s; }
+    .bubble:nth-child(4) { animation-delay: 0.18s; }
+    .bubble:nth-child(5) { animation-delay: 0.24s; }
+    .bubble:nth-child(6) { animation-delay: 0.3s; }
+    .bubble:nth-child(7) { animation-delay: 0.36s; }
+    .bubble:nth-child(8) { animation-delay: 0.42s; }
+    .bubble:nth-child(9) { animation-delay: 0.48s; }
+    .bubble:nth-child(10) { animation-delay: 0.54s; }
+    .bubble:nth-child(n+11) { animation-delay: 0.6s; }
+
+    .bubble .bubble-name {
+      font-weight: 600;
+      font-size: 0.8rem;
+      margin-bottom: 0.35rem;
+      color: var(--text);
+    }
+
+    .bubble:nth-child(5n+1) { border-left-color: var(--persona-1); }
+    .bubble:nth-child(5n+2) { border-left-color: var(--persona-2); }
+    .bubble:nth-child(5n+3) { border-left-color: var(--persona-3); }
+    .bubble:nth-child(5n+4) { border-left-color: var(--persona-4); }
+    .bubble:nth-child(5n+5) { border-left-color: var(--persona-5); }
+
+    #summary {
+      min-height: 80px;
+      padding: 1rem;
+    }
+
+    #summary:empty::before {
+      content: 'Summary will appear here after the debate.';
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <h1>Persona Debate</h1>
+    <p>Stress-test your product ideas</p>
+  </header>
+
+  <div class="layout">
+    <aside id="history" class="history-sidebar">
+      <div class="history-sidebar-header" id="historyToggle">
+        <span>Saved debates</span>
+        <span class="toggle-icon">▼</span>
+      </div>
+      <div class="history-content"></div>
+      <div class="history-sidebar-actions">
+        <button type="button" id="clearHistoryBtn">Clear History</button>
+        <button type="button" id="resetAppBtn">Reset App</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <section class="column input-section">
+        <div class="card">
+          <h2 class="card-title">Product idea</h2>
+          <div class="card-body">
+            <label class="product-idea-label" for="productIdea">What are you building?</label>
+            <textarea id="productIdea" placeholder="Describe your product idea..." maxlength="5000"></textarea>
+            <div id="productIdeaCount" class="char-count">0 characters</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">Personas</h2>
+          <div class="card-body">
+            <div class="personas-container">
+              <div class="persona-card">
+                <label>Name</label>
+                <input type="text" class="persona-name" value="Skeptical Engineer" placeholder="Persona name">
+                <label>Perspective</label>
+                <textarea class="persona-perspective" placeholder="Their perspective..."></textarea>
+              </div>
+              <div class="persona-card">
+                <label>Name</label>
+                <input type="text" class="persona-name" value="Budget-Conscious Buyer" placeholder="Persona name">
+                <label>Perspective</label>
+                <textarea class="persona-perspective" placeholder="Their perspective..."></textarea>
+              </div>
+              <div class="persona-card">
+                <label>Name</label>
+                <input type="text" class="persona-name" value="Power User" placeholder="Persona name">
+                <label>Perspective</label>
+                <textarea class="persona-perspective" placeholder="Their perspective..."></textarea>
+              </div>
+              <div class="persona-card">
+                <label>Name</label>
+                <input type="text" class="persona-name" value="First-Time User" placeholder="Persona name">
+                <label>Perspective</label>
+                <textarea class="persona-perspective" placeholder="Their perspective..."></textarea>
+              </div>
+              <div class="persona-card">
+                <label>Name</label>
+                <input type="text" class="persona-name" value="Executive Sponsor" placeholder="Persona name">
+                <label>Perspective</label>
+                <textarea class="persona-perspective" placeholder="Their perspective..."></textarea>
+              </div>
+            </div>
+            <button type="button" id="generateBtn"><span class="btn-spinner hidden"></span><span class="btn-text">Generate Debate</span></button>
+            <div class="status-row">
+              <div class="status-line">
+                <span id="statusSpinner" class="status-spinner hidden"></span>
+                <span id="status" class="ready">Ready</span>
+                <button type="button" id="retryBtn" class="retry-btn hidden">Retry</button>
+              </div>
+              <div id="statusDetails" class="status-details hidden"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="column output-section">
+        <div class="card">
+          <h2 class="card-title">Conversation</h2>
+          <div id="conversation" class="card-body"></div>
+        </div>
+        <div class="card">
+          <h2 class="card-title">Summary</h2>
+          <div id="summary" class="card-body"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var PERSONA_BORDER_COLORS = ['#6366f1', '#0ea5e9', '#8b5cf6', '#f59e0b', '#10b981'];
+
+      var STORAGE_KEY = 'personaDebates';
+      var PRODUCT_IDEA_MAX_HEIGHT = 280;
+      var PRODUCT_IDEA_MAX_LENGTH = 5000;
+
+      function showRetry(show) {
+        var btn = document.getElementById('retryBtn');
+        if (btn) btn.classList.toggle('hidden', !show);
+      }
+
+      function clearStatusDetails() {
+        var el = document.getElementById('statusDetails');
+        if (el) {
+          el.innerHTML = '';
+          el.classList.add('hidden');
+        }
+      }
+
+      function showError(message, details) {
+        var statusEl = document.getElementById('status');
+        var detailsEl = document.getElementById('statusDetails');
+        if (statusEl) {
+          statusEl.textContent = message;
+          statusEl.className = 'error';
+        }
+        showRetry(true);
+        if (detailsEl) detailsEl.innerHTML = '';
+        if (details !== undefined && details !== null && details !== '' && detailsEl) {
+          detailsEl.classList.remove('hidden');
+          var toggle = document.createElement('span');
+          toggle.className = 'details-toggle';
+          toggle.textContent = 'Show details';
+          var pre = document.createElement('pre');
+          pre.className = 'details-content hidden';
+          pre.textContent = typeof details === 'string' ? details : JSON.stringify(details, null, 2);
+          toggle.addEventListener('click', function () {
+            if (pre.classList.contains('hidden')) {
+              pre.classList.remove('hidden');
+              toggle.textContent = 'Hide details';
+            } else {
+              pre.classList.add('hidden');
+              toggle.textContent = 'Show details';
+            }
+          });
+          detailsEl.appendChild(toggle);
+          detailsEl.appendChild(pre);
+        } else if (detailsEl) {
+          detailsEl.classList.add('hidden');
+        }
+        var timestamp = new Date().toISOString();
+        console.error('[showError]', timestamp, 'message=', message, 'details=', details);
+      }
+
+      function updateStatus(message, type) {
+        var el = document.getElementById('status');
+        if (!el) return;
+        el.textContent = message;
+        el.className = type || 'ready';
+        if (type !== 'error') {
+          showRetry(false);
+          clearStatusDetails();
+        }
+      }
+
+      function setLoading(isLoading) {
+        var spinner = document.getElementById('statusSpinner');
+        var btn = document.getElementById('generateBtn');
+        var btnText = btn ? btn.querySelector('.btn-text') : null;
+        var statusEl = document.getElementById('status');
+        var formInputs = document.querySelectorAll('#productIdea, .persona-name, .persona-perspective');
+        if (isLoading) {
+          if (spinner) spinner.classList.remove('hidden');
+          showRetry(false);
+          if (btn) {
+            btn.disabled = true;
+            btn.classList.add('loading');
+            if (btnText) btnText.textContent = 'Generating...';
+          }
+          formInputs.forEach(function (el) { if (el) el.disabled = true; });
+          updateStatus('Generating debate...', 'loading');
+          if (statusEl) statusEl.classList.add('loading-pulse');
+        } else {
+          if (spinner) spinner.classList.add('hidden');
+          if (btn) {
+            btn.disabled = false;
+            btn.classList.remove('loading');
+            if (btnText) btnText.textContent = 'Generate Debate';
+          }
+          formInputs.forEach(function (el) { if (el) el.disabled = false; });
+          if (statusEl) statusEl.classList.remove('loading-pulse');
+        }
+      }
+
+      function saveDebate(productIdea, personas, debateData) {
+        var debate = {
+          id: Date.now(),
+          timestamp: new Date().toISOString(),
+          productIdea: productIdea,
+          personas: personas,
+          debateData: debateData
+        };
+        try {
+          var list = [];
+          try {
+            var raw = localStorage.getItem(STORAGE_KEY);
+            if (raw != null) list = JSON.parse(raw);
+          } catch (parseErr) {
+            console.error('[saveDebate] Parse error reading existing debates.', parseErr.message, 'key=', STORAGE_KEY);
+            list = [];
+          }
+          if (!Array.isArray(list)) list = [];
+          list.unshift(debate);
+          var max = (typeof CONFIG !== 'undefined' && CONFIG.MAX_SAVED_RUNS) ? CONFIG.MAX_SAVED_RUNS : 20;
+          if (list.length > max) list = list.slice(0, max);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+          refreshHistory();
+        } catch (err) {
+          console.error('[saveDebate] Error saving debate.', err.message, 'key=', STORAGE_KEY);
+          updateStatus('Debate generated! Could not save to history.', 'ready');
+        }
+      }
+
+      function loadDebates() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (raw == null || raw === undefined) return [];
+          return JSON.parse(raw);
+        } catch (err) {
+          console.error('[loadDebates] Error loading debates. Starting fresh.', err.message, 'key=', STORAGE_KEY);
+          return [];
+        }
+      }
+
+      function refreshHistory() {
+        var container = document.querySelector('.history-content');
+        if (!container) return;
+        container.innerHTML = '';
+        var debates = loadDebates();
+        if (!debates.length) {
+          var empty = document.createElement('p');
+          empty.style.margin = '0.5rem 0';
+          empty.style.padding = '0.5rem';
+          empty.style.fontSize = '0.85rem';
+          empty.style.color = 'var(--text-muted)';
+          empty.textContent = 'No saved debates yet';
+          container.appendChild(empty);
+          return;
+        }
+        debates.forEach(function (debate, index) {
+          var item = document.createElement('button');
+          item.type = 'button';
+          item.className = 'history-item';
+          var trunc = (debate.productIdea || '').length > 50
+            ? (debate.productIdea || '').substring(0, 50) + '…'
+            : (debate.productIdea || '');
+          item.innerHTML = '<span>' + escapeHtml(trunc) + '</span><div class="history-item-date">' + formatHistoryDate(debate.timestamp) + '</div>';
+          item.addEventListener('click', function () { loadSavedDebate(debate); });
+          if (index === 0) {
+            var wrapper = document.createElement('div');
+            wrapper.className = 'history-item-wrapper';
+            var badge = document.createElement('span');
+            badge.className = 'history-item-badge';
+            badge.textContent = 'New';
+            wrapper.appendChild(item);
+            wrapper.appendChild(badge);
+            container.appendChild(wrapper);
+          } else {
+            container.appendChild(item);
+          }
+        });
+      }
+
+      function escapeHtml(s) {
+        var div = document.createElement('div');
+        div.textContent = s;
+        return div.innerHTML;
+      }
+
+      function formatHistoryDate(iso) {
+        if (!iso) return '';
+        try {
+          var d = new Date(iso);
+          return isNaN(d.getTime()) ? iso : d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        } catch (_) {
+          return iso;
+        }
+      }
+
+      function loadSavedDebate(debate) {
+        var productIdeaEl = document.getElementById('productIdea');
+        if (productIdeaEl) productIdeaEl.value = debate.productIdea || '';
+        updateCharCount();
+        autoResizeProductIdea();
+        var personas = debate.personas || [];
+        var nameInputs = document.querySelectorAll('.persona-name');
+        var perspectiveInputs = document.querySelectorAll('.persona-perspective');
+        for (var i = 0; i < 5; i++) {
+          var p = personas[i] || {};
+          if (nameInputs[i]) nameInputs[i].value = p.name || '';
+          if (perspectiveInputs[i]) perspectiveInputs[i].value = p.perspective || '';
+        }
+        if (debate.debateData) displayDebate(debate.debateData);
+        updateStatus('Loaded saved debate', 'success');
+      }
+
+      function displayDebate(data) {
+        var conversation = document.getElementById('conversation');
+        var summaryEl = document.getElementById('summary');
+        if (!conversation || !summaryEl) return;
+
+        conversation.innerHTML = '';
+        if (!data.messages || !Array.isArray(data.messages)) return;
+
+        var personaIndex = {};
+        var colorIndex = 0;
+        data.messages.forEach(function (msg) {
+          var persona = msg.persona || 'Unknown';
+          if (personaIndex[persona] === undefined) {
+            personaIndex[persona] = PERSONA_BORDER_COLORS[colorIndex % 5];
+            colorIndex++;
+          }
+          var bubble = document.createElement('div');
+          bubble.className = 'bubble';
+          bubble.style.borderLeftColor = personaIndex[persona];
+          var nameEl = document.createElement('div');
+          nameEl.className = 'bubble-name';
+          nameEl.textContent = persona;
+          var textEl = document.createElement('div');
+          textEl.textContent = msg.message || '';
+          bubble.appendChild(nameEl);
+          bubble.appendChild(textEl);
+          conversation.appendChild(bubble);
+        });
+
+        summaryEl.innerHTML = '';
+        var summary = data.summary;
+        if (!summary) return;
+
+        if (summary.tensions && summary.tensions.length) {
+          var h3 = document.createElement('h3');
+          h3.style.margin = '0 0 0.5rem';
+          h3.style.fontSize = '0.95rem';
+          h3.textContent = 'Key tensions';
+          summaryEl.appendChild(h3);
+          var ul = document.createElement('ul');
+          ul.style.margin = '0 0 1rem';
+          summary.tensions.forEach(function (t) {
+            var li = document.createElement('li');
+            li.textContent = t;
+            ul.appendChild(li);
+          });
+          summaryEl.appendChild(ul);
+        }
+        if (summary.objections && summary.objections.length) {
+          var h3b = document.createElement('h3');
+          h3b.style.margin = '0 0 0.5rem';
+          h3b.style.fontSize = '0.95rem';
+          h3b.textContent = 'Strongest objections';
+          summaryEl.appendChild(h3b);
+          var ulb = document.createElement('ul');
+          ulb.style.margin = '0 0 1rem';
+          summary.objections.forEach(function (o) {
+            var li = document.createElement('li');
+            li.textContent = o;
+            ulb.appendChild(li);
+          });
+          summaryEl.appendChild(ulb);
+        }
+        if (summary.insights && summary.insights.length) {
+          var h3c = document.createElement('h3');
+          h3c.style.margin = '0 0 0.5rem';
+          h3c.style.fontSize = '0.95rem';
+          h3c.textContent = 'Potential insights';
+          summaryEl.appendChild(h3c);
+          var ulc = document.createElement('ul');
+          ulc.style.margin = '0';
+          summary.insights.forEach(function (i) {
+            var li = document.createElement('li');
+            li.textContent = i;
+            ulc.appendChild(li);
+          });
+          summaryEl.appendChild(ulc);
+        }
+      }
+
+      function sanitizeForPrompt(str) {
+        if (typeof str !== 'string') return '';
+        return str.trim().replace(/\u0000/g, '');
+      }
+
+      async function generateDebate() {
+        var productIdeaEl = document.getElementById('productIdea');
+        var productIdea = productIdeaEl ? sanitizeForPrompt(productIdeaEl.value) : '';
+        if (!productIdea) {
+          updateStatus('Please enter a product idea.', 'error');
+          return;
+        }
+        var truncated = false;
+        if (productIdea.length > PRODUCT_IDEA_MAX_LENGTH) {
+          productIdea = productIdea.substring(0, PRODUCT_IDEA_MAX_LENGTH);
+          truncated = true;
+          if (productIdeaEl) productIdeaEl.value = productIdea;
+          updateCharCount();
+        }
+
+        var nameInputs = document.querySelectorAll('.persona-name');
+        var perspectiveInputs = document.querySelectorAll('.persona-perspective');
+        var personas = [];
+        for (var i = 0; i < 5; i++) {
+          var name = (nameInputs[i] && nameInputs[i].value) ? sanitizeForPrompt(nameInputs[i].value) : '';
+          var perspective = (perspectiveInputs[i] && perspectiveInputs[i].value) ? sanitizeForPrompt(perspectiveInputs[i].value) : '';
+          personas.push({ name: name, perspective: perspective });
+        }
+
+        var missingName = personas.find(function (p) { return !p.name; });
+        if (missingName) {
+          updateStatus('Please fill in all persona names.', 'error');
+          return;
+        }
+
+        setLoading(true);
+        if (truncated) updateStatus('Product idea was trimmed to ' + PRODUCT_IDEA_MAX_LENGTH + ' characters. Generating...', 'loading');
+
+        var prompt = 'Generate a realistic 8-10 message debate among these 5 personas about the following product idea.\n\n' +
+          'Product idea: ' + productIdea + '\n\n' +
+          'Personas (argue from their perspective; perspectives can be empty):\n' +
+          personas.map(function (p) { return '- ' + p.name + (p.perspective ? ': ' + p.perspective : ''); }).join('\n') + '\n\n' +
+          'Include genuine disagreements, pushback, and different viewpoints. End with a synthesis of key tensions, strongest objections, and potential insights.\n\n' +
+          'Return valid JSON only, no other text, with this exact structure:\n' +
+          '{"messages":[{"persona":"string","message":"string"}],"summary":{"tensions":["string"],"objections":["string"],"insights":["string"]}}';
+
+        var url = typeof CONFIG !== 'undefined' ? CONFIG.OPENAI_ENDPOINT : '';
+        var model = typeof CONFIG !== 'undefined' ? CONFIG.OPENAI_MODEL : 'gpt-4.1-mini';
+        var apiKey = typeof CONFIG_KEYS !== 'undefined' && CONFIG_KEYS.OPENAI_API_KEY ? CONFIG_KEYS.OPENAI_API_KEY : '';
+
+        console.log('[generateDebate] Before fetch. endpoint=', url, 'model=', model, 'prompt length=', prompt.length);
+
+        try {
+          var response = await fetch(url, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ' + apiKey
+            },
+            body: JSON.stringify({
+              model: model,
+              input: prompt,
+              instructions: 'Return valid JSON only. No markdown, no code fences. Use the exact keys: messages (array of {persona, message}), summary (object with tensions, objections, insights arrays of strings).'
+            })
+          });
+
+          var rawText = await response.text();
+          console.log('[generateDebate] After response. ok=', response.ok, 'status=', response.status);
+
+          if (!response.ok) {
+            var errMsg = 'API error';
+            if (response.status === 401) errMsg = 'Invalid API key - check your config-keys.js file';
+            else if (response.status === 429) errMsg = 'Rate limited - wait a minute and try again';
+            else if (response.status >= 500) errMsg = 'OpenAI service error - try again in a few minutes';
+            else {
+              try {
+                var errJson = JSON.parse(rawText);
+                if (errJson.error && errJson.error.message) errMsg = errJson.error.message;
+                else if (errJson.message) errMsg = errJson.message;
+              } catch (_) {
+                if (rawText.length < 200) errMsg = rawText;
+              }
+            }
+            showError(errMsg, rawText);
+            return;
+          }
+
+          var raw;
+          try {
+            raw = JSON.parse(rawText);
+          } catch (parseErr) {
+            console.error('[generateDebate] Response JSON parse error.', parseErr.message);
+            showError('Unexpected response format', rawText);
+            return;
+          }
+
+          console.log('[generateDebate] After parsing. raw keys=', raw ? Object.keys(raw) : 'null');
+
+          var data = null;
+          if (raw && raw.choices && raw.choices[0] && raw.choices[0].message && typeof raw.choices[0].message.content === 'string') {
+            try {
+              data = JSON.parse(raw.choices[0].message.content);
+            } catch (_) {
+              data = { messages: [], summary: {} };
+            }
+          } else if (raw && raw.output && Array.isArray(raw.output) && raw.output[0] && raw.output[0].content && raw.output[0].content[0]) {
+            var content = raw.output[0].content[0];
+            var text = content.text || content;
+            try {
+              data = typeof text === 'string' ? JSON.parse(text) : text;
+            } catch (_) {
+              data = { messages: [], summary: {} };
+            }
+          } else if (raw && typeof raw.messages !== 'undefined') {
+            data = raw;
+          }
+
+          var hasMessages = data && Array.isArray(data.messages) && data.messages.length > 0;
+          var hasSummary = data && data.summary && typeof data.summary === 'object';
+
+          if (!data) {
+            showError('Unexpected response format', rawText);
+            return;
+          }
+
+          if (!hasMessages && !hasSummary) {
+            showError('Unexpected response format', rawText);
+            return;
+          }
+
+          var partial = !hasMessages || !hasSummary;
+          if (!hasMessages) data.messages = [];
+          if (!hasSummary) data.summary = { tensions: [], objections: [], insights: [] };
+
+          displayDebate(data);
+          if (partial) {
+            updateStatus('Displayed partial results - some content may be missing.', 'ready');
+          } else {
+            updateStatus('Debate generated!', 'success');
+          }
+          saveDebate(productIdea, personas, data);
+        } catch (err) {
+          console.error('[generateDebate] Network/parse error. message=', err.message, 'endpoint=', url, 'model=', model);
+          showError('Network error - check your internet connection', err.message);
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      function updateCharCount() {
+        var ta = document.getElementById('productIdea');
+        var countEl = document.getElementById('productIdeaCount');
+        if (!ta || !countEl) return;
+        var len = (ta.value || '').length;
+        countEl.textContent = len + ' character' + (len !== 1 ? 's' : '');
+        if (len >= PRODUCT_IDEA_MAX_LENGTH) {
+          countEl.classList.add('warn');
+          countEl.textContent = len + ' characters (max ' + PRODUCT_IDEA_MAX_LENGTH + ')';
+        } else {
+          countEl.classList.remove('warn');
+        }
+      }
+
+      function autoResizeProductIdea() {
+        var ta = document.getElementById('productIdea');
+        if (!ta) return;
+        ta.style.height = 'auto';
+        var h = Math.min(ta.scrollHeight, PRODUCT_IDEA_MAX_HEIGHT);
+        ta.style.height = h + 'px';
+      }
+
+      document.getElementById('generateBtn').addEventListener('click', function () {
+        generateDebate();
+      });
+
+      document.getElementById('retryBtn').addEventListener('click', function () {
+        generateDebate();
+      });
+
+      document.getElementById('historyToggle').addEventListener('click', function () {
+        document.getElementById('history').classList.toggle('collapsed');
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+          var el = document.activeElement;
+          if (el && (el.id === 'productIdea' || el.classList.contains('persona-name') || el.classList.contains('persona-perspective'))) {
+            e.preventDefault();
+            generateDebate();
+          }
+        }
+      });
+
+      var productIdeaEl = document.getElementById('productIdea');
+      if (productIdeaEl) {
+        productIdeaEl.addEventListener('input', function () {
+          updateCharCount();
+          autoResizeProductIdea();
+        });
+      }
+      updateCharCount();
+      autoResizeProductIdea();
+
+      document.getElementById('clearHistoryBtn').addEventListener('click', function () {
+        if (!confirm('Clear all saved debates? This cannot be undone.')) return;
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+        } catch (err) {
+          console.error('[clearHistory] Error removing key.', err.message, 'key=', STORAGE_KEY);
+        }
+        refreshHistory();
+        updateStatus('History cleared', 'success');
+      });
+
+      document.getElementById('resetAppBtn').addEventListener('click', function () {
+        if (!confirm('Reset app? This will clear all saved debates and reload the page.')) return;
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+        } catch (err) {
+          console.error('[resetApp] Error clearing storage.', err.message);
+        }
+        location.reload();
+      });
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', refreshHistory);
+      } else {
+        refreshHistory();
+      }
+      updateStatus('Ready', 'ready');
+    })();
+  </script>
+</body>
+</html>
